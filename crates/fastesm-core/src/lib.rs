@@ -95,7 +95,7 @@ impl Worker {
   fn may_patch_file(&self, path: &Path) -> Result<Option<ModuleRecord>> {
     if path
       .extension()
-      .map(|e| e == "js" || e == "jsx")
+      .map(|e| e == "js" || e == "jsx" || e == "mjs")
       .unwrap_or(false)
     {
       self.patch_file(path).map(Some)
@@ -114,7 +114,7 @@ impl Worker {
       .with_context(|| format!("failed to load file at `{}`", path.display()))?;
 
     let syntax = match path.extension() {
-      Some(ext) if ext == "js" || ext == "jsx" => Syntax::Es(parser::EsConfig {
+      Some(ext) if ext == "js" || ext == "jsx" || ext == "mjs" => Syntax::Es(parser::EsConfig {
         jsx: true,
         fn_bind: false,
         decorators: true,
