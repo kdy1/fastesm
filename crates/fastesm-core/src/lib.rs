@@ -75,7 +75,18 @@ impl Worker {
   }
 
   pub fn start(&self, path: &Path) -> Result<()> {
-    self.patch_file(path)?;
+    if path.is_dir() {
+      for entry in path
+        .read_dir()
+        .with_context(|| format!("failed to read directory at `{}`", path.display()))?
+      {
+        let entry = entry?;
+
+        self.start(&entry.path())?;
+      }
+    } else {
+      self.patch_file(path)?;
+    }
 
     Ok(())
   }
