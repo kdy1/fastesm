@@ -144,13 +144,7 @@ impl Worker {
 
     let mut module = match module {
       Ok(v) => v,
-      Err(err) => {
-        // err.into_diagnostic(&handler).emit();
-
-        // for e in errors {
-        //   e.into_diagnostic(&handler).emit();
-        // }
-
+      Err(_err) => {
         return Err(anyhow::anyhow!(
           "failed to parse file at '{}'",
           path.display(),
@@ -158,11 +152,7 @@ impl Worker {
       }
     };
 
-    // for e in errors {
-    //   e.into_diagnostic(&handler).emit();
-    // }
-
-    if handler.has_errors() {
+    if !errors.is_empty() {
       return Err(anyhow::anyhow!(
         "failed to parse file at '{}'",
         path.display(),
