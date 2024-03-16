@@ -1,3 +1,4 @@
+use ansi_term::Color;
 use anyhow::{Context, Result};
 use clap::{Args, Parser, Subcommand};
 use dashmap::DashSet;
@@ -6,11 +7,7 @@ use rayon::prelude::*;
 use rustc_hash::FxHashMap;
 use swc_core::{
   atoms::Atom,
-  common::{
-    comments::SingleThreadedComments,
-    errors::{ColorConfig, Handler},
-    SourceMap, DUMMY_SP,
-  },
+  common::{comments::SingleThreadedComments, SourceMap, DUMMY_SP},
   ecma::{
     ast::{
       ClassDecl, Decl, EsVersion, ExportNamedSpecifier, ExportSpecifier, FnDecl, Id, Ident, Module,
@@ -99,7 +96,7 @@ impl Worker {
       if result.is_err() {
         eprintln!(
           "Failed to process file at '{}': {error}",
-          path.display(),
+          Color::Red.paint(path.display().to_string()),
           error = result.err().unwrap()
         );
       }
@@ -132,7 +129,6 @@ impl Worker {
     // eprintln!("Processing file at '{}'", path.display());
 
     let cm = Arc::new(SourceMap::default());
-    let handler = Handler::with_tty_emitter(ColorConfig::Auto, true, false, Some(cm.clone()));
     let fm = cm
       .load_file(path)
       .with_context(|| format!("failed to load file at '{}'", path.display()))?;
@@ -144,13 +140,7 @@ impl Worker {
 
     let mut module = match module {
       Ok(v) => v,
-      Err(err) => {
-        // err.into_diagnostic(&handler).emit();
-
-        // for e in errors {
-        //   e.into_diagnostic(&handler).emit();
-        // }
-
+      Err(_err) => {
         return Err(anyhow::anyhow!(
           "failed to parse file at '{}'",
           path.display(),
@@ -158,11 +148,7 @@ impl Worker {
       }
     };
 
-    // for e in errors {
-    //   e.into_diagnostic(&handler).emit();
-    // }
-
-    if handler.has_errors() {
+    if !errors.is_empty() {
       return Err(anyhow::anyhow!(
         "failed to parse file at '{}'",
         path.display(),
@@ -261,7 +247,10 @@ impl Worker {
         .with_context(|| format!("failed to write file at '{}'", path.display()))?;
     }
 
-    eprintln!("Processed file at '{}': {exports:?}", path.display());
+    eprintln!(
+      "Processed '{}'",
+      Color::Green.paint(path.display().to_string())
+    );
 
     Ok(Some(ModuleRecord { exports }))
   }

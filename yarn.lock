@@ -615,6 +615,8 @@ __metadata:
     "@napi-rs/cli": "npm:^2.18.0"
     "@swc/counter": "npm:^0.1.3"
     ava: "npm:^6.0.1"
+  bin:
+    fastesm: ./bin/fastesm.js
   languageName: unknown
   linkType: soft
 
