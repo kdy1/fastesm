@@ -1,5 +1,6 @@
-use anyhow::{bail, Context, Result};
+use anyhow::{Context, Result};
 use clap::{Args, Parser, Subcommand};
+use dashmap::DashSet;
 use oxc_resolver::{ResolveOptions, Resolver};
 use rayon::prelude::*;
 use rustc_hash::FxHashMap;
@@ -62,6 +63,7 @@ pub fn exec(args: Vec<String>) -> Result<()> {
 }
 
 pub struct Worker {
+  started: DashSet<PathBuf>,
   resolver: Resolver,
 }
 
@@ -74,7 +76,10 @@ impl Worker {
   pub fn new() -> Result<Self> {
     let resolver = Resolver::new(ResolveOptions::default());
 
-    Ok(Self { resolver })
+    Ok(Self {
+      started: Default::default(),
+      resolver,
+    })
   }
 
   pub fn start(&self, path: &Path) -> Result<()> {
@@ -88,7 +93,7 @@ impl Worker {
         self.start(&entry.path()).unwrap();
       });
     } else {
-      let result = self.may_patch_file(path);
+      let result = self.patch_file(path);
 
       if result.is_err() {
         eprintln!(
@@ -102,19 +107,11 @@ impl Worker {
     Ok(())
   }
 
-  fn may_patch_file(&self, path: &Path) -> Result<Option<ModuleRecord>> {
-    if path
-      .extension()
-      .map(|e| e == "js" || e == "jsx" || e == "mjs")
-      .unwrap_or(false)
-    {
-      self.patch_file(path).map(Some)
-    } else {
-      Ok(None)
+  fn patch_file(&self, path: &Path) -> Result<Option<ModuleRecord>> {
+    if !self.started.insert(path.to_path_buf()) {
+      return Ok(None);
     }
-  }
 
-  fn patch_file(&self, path: &Path) -> Result<ModuleRecord> {
     // eprintln!("Processing file at `{}`", path.display());
 
     let cm = Arc::new(SourceMap::default());
@@ -137,9 +134,7 @@ impl Worker {
         explicit_resource_management: true,
       }),
 
-      _ => {
-        bail!("unsupported file extension at `{}`", path.display());
-      }
+      _ => return Ok(None),
     };
 
     let comments = SingleThreadedComments::default();
@@ -179,7 +174,7 @@ impl Worker {
     let mut exports = get_known_exports(&module)?;
 
     if deps.is_empty() {
-      return Ok(ModuleRecord { exports });
+      return Ok(Some(ModuleRecord { exports }));
     }
 
     // It contains export *, so we need to patch the file.
@@ -195,12 +190,18 @@ impl Worker {
       .with_context(|| format!("failed to process dependencies of `{}`", path.display()))?;
 
     for (_, record) in dep_records {
-      exports.extend(record.exports);
+      match record {
+        Some(record) => {
+          exports.extend(record.exports);
+        }
+        // Abort
+        None => return Ok(None),
+      }
     }
 
     eprintln!("Processed file at `{}`: {exports:?}", path.display());
 
-    Ok(ModuleRecord { exports })
+    Ok(Some(ModuleRecord { exports }))
   }
 
   fn resolve(&self, base: &Path, module_specifier: &str) -> Result<PathBuf> {
