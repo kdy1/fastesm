@@ -1,14 +1,7 @@
-pub fn add(left: usize, right: usize) -> usize {
-  left + right
-}
+use std::path::Path;
 
-#[cfg(test)]
-mod tests {
-  use super::*;
+struct Worker {}
 
-  #[test]
-  fn it_works() {
-    let result = add(2, 2);
-    assert_eq!(result, 4);
-  }
+impl Worker {
+  fn patch_file(&self, path: &Path) {}
 }
