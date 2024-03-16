@@ -63,6 +63,7 @@ pub struct Worker {
   resolver: Resolver,
 }
 
+#[derive(Debug)]
 struct ModuleRecord {
   exports: Vec<Atom>,
 }
@@ -163,15 +164,15 @@ impl Worker {
       ));
     }
 
-    self.create_module_record(path, &module)
-  }
+    let deps = get_export_alls(&module)?;
 
-  fn create_module_record(&self, path: &Path, module: &Module) -> Result<ModuleRecord> {
-    let deps = get_export_alls(module)?;
+    let mut exports = get_known_exports(&module)?;
 
-    let mut exports = get_known_exports(module)?;
+    if deps.is_empty() {
+      return Ok(ModuleRecord { exports });
+    }
 
-    if deps.is_empty() {}
+    // It contains export *, so we need to patch the file.
 
     let dep_records = deps
       .into_par_iter()
@@ -186,6 +187,8 @@ impl Worker {
     for (_, record) in dep_records {
       exports.extend(record.exports);
     }
+
+    eprintln!("Processed file at `{}`: {exports:?}", path.display());
 
     Ok(ModuleRecord { exports })
   }
