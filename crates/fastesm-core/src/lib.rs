@@ -248,7 +248,8 @@ impl Worker {
 
       emitter.emit_module(&module).unwrap();
 
-      fs::write(path, &code);
+      fs::write(path, &code)
+        .with_context(|| format!("failed to write file at '{}'", path.display()))?;
     }
 
     eprintln!("Processed file at '{}': {exports:?}", path.display());
