@@ -1,3 +1,6 @@
+[workspace]
+resolver = "2"
+
 [package]
 edition = "2021"
 name = "fastesm"
