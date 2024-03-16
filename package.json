@@ -1,8 +1,11 @@
 {
   "name": "fastesm",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "main": "index.js",
   "types": "index.d.ts",
+  "publishConfig": {
+    "access": "public"
+  },
   "napi": {
     "name": "fastesm",
     "triples": {
