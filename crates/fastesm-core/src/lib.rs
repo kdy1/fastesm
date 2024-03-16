@@ -86,7 +86,7 @@ impl Worker {
     if path.is_dir() {
       let entries = path
         .read_dir()
-        .with_context(|| format!("failed to read directory at `{}`", path.display()))?
+        .with_context(|| format!("failed to read directory at '{}'", path.display()))?
         .collect::<Result<Vec<_>, io::Error>>()?;
 
       entries.into_par_iter().for_each(|entry| {
@@ -97,7 +97,7 @@ impl Worker {
 
       if result.is_err() {
         eprintln!(
-          "Failed to process file at `{}`: {error}",
+          "Failed to process file at '{}': {error}",
           path.display(),
           error = result.err().unwrap()
         );
@@ -128,13 +128,13 @@ impl Worker {
 
       _ => return Ok(None),
     };
-    // eprintln!("Processing file at `{}`", path.display());
+    // eprintln!("Processing file at '{}'", path.display());
 
     let cm = Arc::new(SourceMap::default());
     let handler = Handler::with_tty_emitter(ColorConfig::Auto, true, false, Some(cm.clone()));
     let fm = cm
       .load_file(path)
-      .with_context(|| format!("failed to load file at `{}`", path.display()))?;
+      .with_context(|| format!("failed to load file at '{}'", path.display()))?;
 
     let comments = SingleThreadedComments::default();
     let mut errors = vec![];
@@ -151,7 +151,7 @@ impl Worker {
         }
 
         return Err(anyhow::anyhow!(
-          "failed to parse file at `{}`",
+          "failed to parse file at '{}'",
           path.display(),
         ));
       }
@@ -163,7 +163,7 @@ impl Worker {
 
     if handler.has_errors() {
       return Err(anyhow::anyhow!(
-        "failed to parse file at `{}`",
+        "failed to parse file at '{}'",
         path.display(),
       ));
     }
@@ -186,7 +186,7 @@ impl Worker {
         Ok((module_specifier, self.patch_file(&path)?))
       })
       .collect::<Result<FxHashMap<_, _>>>()
-      .with_context(|| format!("failed to process dependencies of `{}`", path.display()))?;
+      .with_context(|| format!("failed to process dependencies of '{}'", path.display()))?;
 
     for (_, record) in dep_records {
       match record {
@@ -198,7 +198,7 @@ impl Worker {
       }
     }
 
-    eprintln!("Processed file at `{}`: {exports:?}", path.display());
+    eprintln!("Processed file at '{}': {exports:?}", path.display());
 
     Ok(Some(ModuleRecord { exports }))
   }
@@ -212,7 +212,7 @@ impl Worker {
         .resolve(base.parent().unwrap(), module_specifier)
         .with_context(|| {
           format!(
-            "failed to resolve module specifier `{}` from `{}`",
+            "failed to resolve module specifier '{}' from '{}'",
             module_specifier,
             base.display()
           )
