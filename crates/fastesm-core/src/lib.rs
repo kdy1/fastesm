@@ -228,7 +228,6 @@ impl Worker {
               type_only: false,
               with: export.with.take(),
             }));
-          for export in &record.exports {}
         }
         _ => {}
       }
