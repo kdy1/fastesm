@@ -9,20 +9,21 @@ use swc_core::{
   common::{
     comments::SingleThreadedComments,
     errors::{ColorConfig, Handler},
-    SourceMap,
+    SourceMap, DUMMY_SP,
   },
   ecma::{
     ast::{
-      ClassDecl, Decl, EsVersion, ExportSpecifier, FnDecl, Id, Module, ModuleDecl,
-      ModuleExportName, ModuleItem,
+      ClassDecl, Decl, EsVersion, ExportNamedSpecifier, ExportSpecifier, FnDecl, Id, Ident, Module,
+      ModuleDecl, ModuleExportName, ModuleItem,
     },
+    codegen::{self, text_writer::JsWriter},
     parser::{self, parse_file_as_module, Syntax},
     utils::find_pat_ids,
   },
 };
 
 use std::{
-  io,
+  fs, io,
   path::{Path, PathBuf},
   sync::Arc,
 };
@@ -141,7 +142,7 @@ impl Worker {
 
     let module = parse_file_as_module(&fm, syntax, EsVersion::EsNext, Some(&comments), &mut errors);
 
-    let module = match module {
+    let mut module = match module {
       Ok(v) => v,
       Err(err) => {
         err.into_diagnostic(&handler).emit();
@@ -188,14 +189,66 @@ impl Worker {
       .collect::<Result<FxHashMap<_, _>>>()
       .with_context(|| format!("failed to process dependencies of '{}'", path.display()))?;
 
-    for (_, record) in dep_records {
+    for (_, record) in &dep_records {
       match record {
         Some(record) => {
-          exports.extend(record.exports);
+          exports.extend(record.exports.iter().cloned());
         }
         // Abort
         None => return Ok(None),
       }
+    }
+
+    // Patch the file
+
+    for item in &mut module.body {
+      match item {
+        ModuleItem::ModuleDecl(ModuleDecl::ExportAll(export)) => {
+          let record = dep_records
+            .get(&export.src.value)
+            .unwrap()
+            .as_ref()
+            .unwrap();
+
+          let mut specifiers = vec![];
+
+          for export in &record.exports {
+            specifiers.push(ExportSpecifier::Named(ExportNamedSpecifier {
+              span: DUMMY_SP,
+              orig: ModuleExportName::Ident(Ident::new(export.clone(), DUMMY_SP)),
+              exported: None,
+              is_type_only: false,
+            }));
+          }
+          *item =
+            ModuleItem::ModuleDecl(ModuleDecl::ExportNamed(swc_core::ecma::ast::NamedExport {
+              span: export.span,
+              specifiers,
+              src: Some(export.src.clone()),
+              type_only: false,
+              with: export.with.take(),
+            }));
+          for export in &record.exports {}
+        }
+        _ => {}
+      }
+    }
+
+    // Codegen
+
+    {
+      let mut code = vec![];
+
+      let mut emitter = codegen::Emitter {
+        cfg: codegen::Config::default(),
+        cm: cm.clone(),
+        comments: Some(&comments),
+        wr: JsWriter::new(cm.clone(), "\n", &mut code, None),
+      };
+
+      emitter.emit_module(&module).unwrap();
+
+      fs::write(path, &code);
     }
 
     eprintln!("Processed file at '{}': {exports:?}", path.display());
