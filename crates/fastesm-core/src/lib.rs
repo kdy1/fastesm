@@ -1,4 +1,5 @@
 use anyhow::{bail, Context, Result};
+use clap::{Args, Parser, Subcommand};
 use oxc_resolver::{ResolveOptions, Resolver};
 use rayon::prelude::*;
 use rustc_hash::FxHashMap;
@@ -23,6 +24,40 @@ use std::{
   path::{Path, PathBuf},
   sync::Arc,
 };
+
+#[derive(Debug, Parser)]
+#[command(version, about, long_about = None)]
+struct CliArgs {
+  #[clap(subcommand)]
+  cmd: Cmd,
+}
+
+#[derive(Debug, Subcommand)]
+enum Cmd {
+  Patch(PatchArgs),
+}
+
+#[derive(Debug, Args)]
+struct PatchArgs {
+  #[clap(short, long)]
+  recursive: bool,
+
+  input: PathBuf,
+}
+
+pub fn exec(args: Vec<String>) -> Result<()> {
+  let args = CliArgs::parse_from(args);
+
+  match args.cmd {
+    Cmd::Patch(cmd) => {
+      let worker = Worker::new()?;
+
+      worker.start(&cmd.input)?;
+    }
+  }
+
+  Ok(())
+}
 
 pub struct Worker {
   resolver: Resolver,
@@ -132,7 +167,7 @@ impl Worker {
       .collect::<Result<FxHashMap<_, _>>>()
       .with_context(|| format!("failed to process dependencies of `{}`", path.display()))?;
 
-    for (module_specifier, record) in dep_records {
+    for (_, record) in dep_records {
       exports.extend(record.exports);
     }
 
