@@ -192,7 +192,13 @@ impl Worker {
     for (_, record) in &dep_records {
       match record {
         Some(record) => {
-          exports.extend(record.exports.iter().cloned());
+          exports.extend(
+            record
+              .exports
+              .iter()
+              .filter(|s| &***s != "default")
+              .cloned(),
+          );
         }
         // Abort
         None => return Ok(None),
@@ -213,6 +219,10 @@ impl Worker {
           let mut specifiers = vec![];
 
           for export in &record.exports {
+            if &**export == "default" {
+              continue;
+            }
+
             specifiers.push(ExportSpecifier::Named(ExportNamedSpecifier {
               span: DUMMY_SP,
               orig: ModuleExportName::Ident(Ident::new(export.clone(), DUMMY_SP)),
