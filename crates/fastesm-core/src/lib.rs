@@ -6,11 +6,7 @@ use rayon::prelude::*;
 use rustc_hash::FxHashMap;
 use swc_core::{
   atoms::Atom,
-  common::{
-    comments::SingleThreadedComments,
-    errors::{ColorConfig, Handler},
-    SourceMap, DUMMY_SP,
-  },
+  common::{comments::SingleThreadedComments, SourceMap, DUMMY_SP},
   ecma::{
     ast::{
       ClassDecl, Decl, EsVersion, ExportNamedSpecifier, ExportSpecifier, FnDecl, Id, Ident, Module,
@@ -132,7 +128,6 @@ impl Worker {
     // eprintln!("Processing file at '{}'", path.display());
 
     let cm = Arc::new(SourceMap::default());
-    let handler = Handler::with_tty_emitter(ColorConfig::Auto, true, false, Some(cm.clone()));
     let fm = cm
       .load_file(path)
       .with_context(|| format!("failed to load file at '{}'", path.display()))?;

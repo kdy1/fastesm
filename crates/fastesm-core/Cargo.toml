@@ -13,12 +13,11 @@ version.workspace = true
 [dependencies]
 anyhow = { workspace = true }
 clap = { workspace = true, features = ["derive"] }
-dashmap.workspace = true
+dashmap = { workspace = true }
 oxc_resolver = { workspace = true }
 rayon = { workspace = true }
 rustc-hash = { workspace = true }
 swc_core = { workspace = true, features = [
-    "base",
     "common_concurrent",
     "common_tty",
     "ecma_ast",
