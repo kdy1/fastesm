@@ -77,6 +77,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@swc/counter@npm:^0.1.3":
+  version: 0.1.3
+  resolution: "@swc/counter@npm:0.1.3"
+  checksum: 10c0/8424f60f6bf8694cfd2a9bca45845bce29f26105cda8cf19cdb9fd3e78dc6338699e4db77a89ae449260bafa1cc6bec307e81e7fb96dbf7dcfce0eea55151356
+  languageName: node
+  linkType: hard
+
 "@vercel/nft@npm:^0.26.2":
   version: 0.26.4
   resolution: "@vercel/nft@npm:0.26.4"
@@ -606,6 +613,7 @@ __metadata:
   resolution: "fastesm@workspace:."
   dependencies:
     "@napi-rs/cli": "npm:^2.18.0"
+    "@swc/counter": "npm:^0.1.3"
     ava: "npm:^6.0.1"
   languageName: unknown
   linkType: soft
