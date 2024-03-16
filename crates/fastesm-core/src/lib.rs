@@ -112,14 +112,6 @@ impl Worker {
       return Ok(None);
     }
 
-    // eprintln!("Processing file at `{}`", path.display());
-
-    let cm = Arc::new(SourceMap::default());
-    let handler = Handler::with_tty_emitter(ColorConfig::Auto, true, false, Some(cm.clone()));
-    let fm = cm
-      .load_file(path)
-      .with_context(|| format!("failed to load file at `{}`", path.display()))?;
-
     let syntax = match path.extension() {
       Some(ext) if ext == "js" || ext == "jsx" || ext == "mjs" => Syntax::Es(parser::EsConfig {
         jsx: true,
@@ -136,6 +128,13 @@ impl Worker {
 
       _ => return Ok(None),
     };
+    // eprintln!("Processing file at `{}`", path.display());
+
+    let cm = Arc::new(SourceMap::default());
+    let handler = Handler::with_tty_emitter(ColorConfig::Auto, true, false, Some(cm.clone()));
+    let fm = cm
+      .load_file(path)
+      .with_context(|| format!("failed to load file at `{}`", path.display()))?;
 
     let comments = SingleThreadedComments::default();
     let mut errors = vec![];
