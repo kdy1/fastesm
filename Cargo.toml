@@ -12,6 +12,7 @@ rust-version = "1.73"
 version = "0.0.1"
 
 [workspace.dependencies]
+ansi_term = "0.12.1"
 anyhow = "1.0.81"
 clap = "4.5.3"
 dashmap = "5.5.3"
