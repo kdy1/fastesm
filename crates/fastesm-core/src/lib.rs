@@ -85,10 +85,22 @@ impl Worker {
         self.start(&entry.path())?;
       }
     } else {
-      self.patch_file(path)?;
+      self.may_patch_file(path)?;
     }
 
     Ok(())
+  }
+
+  fn may_patch_file(&self, path: &Path) -> Result<Option<ModuleRecord>> {
+    if path
+      .extension()
+      .map(|e| e == "ts" || e == "tsx" || e == "js" || e == "jsx")
+      .unwrap_or(false)
+    {
+      self.patch_file(path).map(Some)
+    } else {
+      Ok(None)
+    }
   }
 
   fn patch_file(&self, path: &Path) -> Result<ModuleRecord> {
