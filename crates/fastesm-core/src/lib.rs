@@ -1,4 +1,6 @@
 use anyhow::{bail, Context, Result};
+use oxc_resolver::{ResolveOptions, Resolver};
+use rayon::iter::{IntoParallelIterator, ParallelIterator};
 use swc_core::{
   atoms::Atom,
   common::{
@@ -12,15 +14,26 @@ use swc_core::{
   },
 };
 
-use std::{path::Path, sync::Arc};
+use std::{
+  path::{Path, PathBuf},
+  sync::Arc,
+};
 
-struct Worker {}
+struct Worker {
+  resolver: Resolver,
+}
 
 struct ModuleRecord {
   exports: Vec<Atom>,
 }
 
 impl Worker {
+  pub fn new() -> Result<Self> {
+    let resolver = Resolver::new(ResolveOptions::default());
+
+    Ok(Self { resolver })
+  }
+
   fn patch_file(&self, path: &Path) -> Result<ModuleRecord> {
     let cm = Arc::new(SourceMap::default());
     let handler = Handler::with_tty_emitter(ColorConfig::Auto, true, false, Some(cm.clone()));
@@ -90,7 +103,36 @@ impl Worker {
   }
 
   fn create_module_record(&self, path: &Path, module: &Module) -> Result<ModuleRecord> {
+    let deps = get_export_alls(module)?;
+
+    if deps.is_empty() {}
+
+    let dep_records = deps
+      .into_par_iter()
+      .map(|module_specifier| {
+        let path = self.resolve(path, &module_specifier)?;
+
+        Ok((module_specifier, self.patch_file(&path)))
+      })
+      .collect::<Vec<_>>();
+
     Ok(ModuleRecord {})
+  }
+
+  fn resolve(&self, base: &Path, module_specifier: &str) -> Result<PathBuf> {
+    Ok(
+      self
+        .resolver
+        .resolve(base, module_specifier)
+        .with_context(|| {
+          format!(
+            "failed to resolve module specifier `{}` from `{}`",
+            module_specifier,
+            base.display()
+          )
+        })?
+        .into_path_buf(),
+    )
   }
 }
 
