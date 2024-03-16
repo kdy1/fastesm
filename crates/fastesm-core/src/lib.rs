@@ -24,7 +24,7 @@ use std::{
   sync::Arc,
 };
 
-struct Worker {
+pub struct Worker {
   resolver: Resolver,
 }
 
@@ -39,7 +39,15 @@ impl Worker {
     Ok(Self { resolver })
   }
 
+  pub fn start(&self, path: &Path) -> Result<()> {
+    self.patch_file(path)?;
+
+    Ok(())
+  }
+
   fn patch_file(&self, path: &Path) -> Result<ModuleRecord> {
+    eprintln!("Processing file at `{}`", path.display());
+
     let cm = Arc::new(SourceMap::default());
     let handler = Handler::with_tty_emitter(ColorConfig::Auto, true, false, Some(cm.clone()));
     let fm = cm
