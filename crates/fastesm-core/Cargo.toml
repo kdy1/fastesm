@@ -15,6 +15,7 @@ anyhow = { workspace = true }
 clap = { workspace = true }
 oxc_resolver = { workspace = true }
 rayon = { workspace = true }
+rustc-hash = { workspace = true }
 swc_core = { workspace = true, features = [
     "base",
     "common_concurrent",
@@ -22,4 +23,5 @@ swc_core = { workspace = true, features = [
     "ecma_ast",
     "ecma_codegen",
     "ecma_parser",
+    "ecma_utils",
 ] }
