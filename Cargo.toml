@@ -3,13 +3,21 @@ resolver = "2"
 members = ["crates/fastesm-core"]
 
 [workspace.package]
-authors      = ["강동윤/Donny <kdy.1997.dev@gmail.com>"]
-edition      = "2021"
-homepage     = "https://github.com/dudykr/fastesm"
-license      = "MIT"
-repository   = "https://github.com/dudykr/fastesm"
+authors = ["강동윤/Donny <kdy.1997.dev@gmail.com>"]
+edition = "2021"
+homepage = "https://github.com/dudykr/fastesm"
+license = "MIT"
+repository = "https://github.com/dudykr/fastesm"
 rust-version = "1.73"
-version      = "0.0.1"
+version = "0.0.1"
+
+[workspace.dependencies]
+anyhow = "1.0.81"
+clap = "4.5.3"
+oxc_resolver = "1.6.1"
+rayon = "1.9.0"
+rustc-hash = "1.1.0"
+swc_core = "0.90.22"
 
 [package]
 edition = "2021"
