@@ -1,4 +1,4 @@
-use anyhow::{bail, Context, Ok, Result};
+use anyhow::{bail, Context, Result};
 use oxc_resolver::{ResolveOptions, Resolver};
 use rayon::prelude::*;
 use rustc_hash::FxHashMap;
@@ -119,11 +119,16 @@ impl Worker {
       .map(|module_specifier| {
         let path = self.resolve(path, &module_specifier)?;
 
-        Ok((module_specifier, self.patch_file(&path)))
+        Ok((module_specifier, self.patch_file(&path)?))
       })
-      .collect::<FxHashMap<_, _>>();
+      .collect::<Result<FxHashMap<_, _>>>()
+      .with_context(|| format!("failed to process dependencies of `{}`", path.display()))?;
 
-    Ok(ModuleRecord {})
+    for (module_specifier, record) in dep_records {
+      exports.extend(record.exports);
+    }
+
+    Ok(ModuleRecord { exports })
   }
 
   fn resolve(&self, base: &Path, module_specifier: &str) -> Result<PathBuf> {
@@ -159,7 +164,7 @@ fn get_known_exports(module: &Module) -> Result<Vec<Atom>> {
               exports.push(id.0.clone());
             }
           }
-          Decl::Using(_) => {
+          Decl::Using(v) => {
             let ids: Vec<Id> = find_pat_ids(&v.decls);
             for id in ids {
               exports.push(id.0.clone());
