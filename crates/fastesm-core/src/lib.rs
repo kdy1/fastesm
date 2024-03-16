@@ -21,6 +21,7 @@ use swc_core::{
 };
 
 use std::{
+  io,
   path::{Path, PathBuf},
   sync::Arc,
 };
@@ -78,16 +79,19 @@ impl Worker {
 
   pub fn start(&self, path: &Path) -> Result<()> {
     if path.is_dir() {
-      for entry in path
+      let entries = path
         .read_dir()
         .with_context(|| format!("failed to read directory at `{}`", path.display()))?
-      {
-        let entry = entry?;
+        .collect::<Result<Vec<_>, io::Error>>()?;
 
-        self.start(&entry.path())?;
-      }
+      entries.into_par_iter().for_each(|entry| {
+        let result = self.start(&entry.path());
+
+        let _ = dbg!(result);
+      });
     } else {
-      self.may_patch_file(path)?;
+      let result = self.may_patch_file(path);
+      let _ = dbg!(result);
     }
 
     Ok(())
