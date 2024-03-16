@@ -1,6 +1,7 @@
-use anyhow::{bail, Context, Result};
+use anyhow::{bail, Context, Ok, Result};
 use oxc_resolver::{ResolveOptions, Resolver};
-use rayon::iter::{IntoParallelIterator, ParallelIterator};
+use rayon::prelude::*;
+use rustc_hash::FxHashMap;
 use swc_core::{
   atoms::Atom,
   common::{
@@ -9,8 +10,12 @@ use swc_core::{
     SourceMap,
   },
   ecma::{
-    ast::{EsVersion, Module, ModuleDecl, ModuleItem},
+    ast::{
+      ClassDecl, Decl, EsVersion, ExportSpecifier, FnDecl, Id, Module, ModuleDecl,
+      ModuleExportName, ModuleItem,
+    },
     parser::{self, parse_file_as_module, Syntax},
+    utils::find_pat_ids,
   },
 };
 
@@ -105,6 +110,8 @@ impl Worker {
   fn create_module_record(&self, path: &Path, module: &Module) -> Result<ModuleRecord> {
     let deps = get_export_alls(module)?;
 
+    let mut exports = get_known_exports(module)?;
+
     if deps.is_empty() {}
 
     let dep_records = deps
@@ -114,7 +121,7 @@ impl Worker {
 
         Ok((module_specifier, self.patch_file(&path)))
       })
-      .collect::<Vec<_>>();
+      .collect::<FxHashMap<_, _>>();
 
     Ok(ModuleRecord {})
   }
@@ -134,6 +141,68 @@ impl Worker {
         .into_path_buf(),
     )
   }
+}
+
+fn get_known_exports(module: &Module) -> Result<Vec<Atom>> {
+  let mut exports = vec![];
+
+  for stmt in &module.body {
+    match stmt {
+      ModuleItem::ModuleDecl(stmt) => match stmt {
+        ModuleDecl::ExportDecl(export) => match &export.decl {
+          Decl::Class(ClassDecl { ident, .. }) | Decl::Fn(FnDecl { ident, .. }) => {
+            exports.push(ident.sym.clone());
+          }
+          Decl::Var(v) => {
+            let ids: Vec<Id> = find_pat_ids(&v.decls);
+            for id in ids {
+              exports.push(id.0.clone());
+            }
+          }
+          Decl::Using(_) => {
+            let ids: Vec<Id> = find_pat_ids(&v.decls);
+            for id in ids {
+              exports.push(id.0.clone());
+            }
+          }
+
+          _ => {}
+        },
+
+        ModuleDecl::ExportNamed(export) => {
+          for specifier in &export.specifiers {
+            match specifier {
+              ExportSpecifier::Named(named) => {
+                let exported = named.exported.clone().unwrap_or_else(|| named.orig.clone());
+                exports.push(match exported {
+                  ModuleExportName::Ident(i) => i.sym.clone(),
+                  ModuleExportName::Str(s) => s.value.clone(),
+                });
+              }
+              ExportSpecifier::Default(_) => {
+                exports.push("default".into());
+              }
+              ExportSpecifier::Namespace(s) => {
+                exports.push(match &s.name {
+                  ModuleExportName::Ident(i) => i.sym.clone(),
+                  ModuleExportName::Str(s) => s.value.clone(),
+                });
+              }
+            }
+          }
+        }
+
+        ModuleDecl::ExportDefaultDecl(_) => exports.push("default".into()),
+
+        ModuleDecl::ExportDefaultExpr(_) => exports.push("default".into()),
+
+        _ => {}
+      },
+      _ => {}
+    }
+  }
+
+  Ok(exports)
 }
 
 fn get_export_alls(module: &Module) -> Result<Vec<Atom>> {
