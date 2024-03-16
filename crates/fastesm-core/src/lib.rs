@@ -94,7 +94,7 @@ impl Worker {
   fn may_patch_file(&self, path: &Path) -> Result<Option<ModuleRecord>> {
     if path
       .extension()
-      .map(|e| e == "ts" || e == "tsx" || e == "js" || e == "jsx")
+      .map(|e| e == "js" || e == "jsx")
       .unwrap_or(false)
     {
       self.patch_file(path).map(Some)
@@ -113,13 +113,6 @@ impl Worker {
       .with_context(|| format!("failed to load file at `{}`", path.display()))?;
 
     let syntax = match path.extension() {
-      Some(ext) if ext == "ts" || ext == "tsx" => Syntax::Typescript(parser::TsConfig {
-        tsx: ext == "tsx",
-        decorators: true,
-        dts: false,
-        no_early_errors: true,
-        disallow_ambiguous_jsx_like: true,
-      }),
       Some(ext) if ext == "js" || ext == "jsx" => Syntax::Es(parser::EsConfig {
         jsx: true,
         fn_bind: false,
