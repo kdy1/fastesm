@@ -85,13 +85,18 @@ impl Worker {
         .collect::<Result<Vec<_>, io::Error>>()?;
 
       entries.into_par_iter().for_each(|entry| {
-        let result = self.start(&entry.path());
-
-        let _ = dbg!(result);
+        self.start(&entry.path()).unwrap();
       });
     } else {
       let result = self.may_patch_file(path);
-      let _ = dbg!(result);
+
+      if result.is_err() {
+        eprintln!(
+          "Failed to process file at `{}`: {error}",
+          path.display(),
+          error = result.err().unwrap()
+        );
+      }
     }
 
     Ok(())
