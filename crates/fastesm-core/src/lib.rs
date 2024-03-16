@@ -7,7 +7,7 @@ use swc_core::{
     SourceMap,
   },
   ecma::{
-    ast::EsVersion,
+    ast::{EsVersion, Module, ModuleDecl, ModuleItem},
     parser::{self, parse_file_as_module, Syntax},
   },
 };
@@ -86,6 +86,24 @@ impl Worker {
       ));
     }
 
+    self.create_module_record(path, &module)
+  }
+
+  fn create_module_record(&self, path: &Path, module: &Module) -> Result<ModuleRecord> {
     Ok(ModuleRecord {})
   }
+}
+
+fn get_export_alls(module: &Module) -> Result<Vec<Atom>> {
+  Ok(
+    module
+      .body
+      .iter()
+      .filter_map(|i| match i {
+        ModuleItem::ModuleDecl(ModuleDecl::ExportAll(export)) => Some(export),
+        _ => None,
+      })
+      .map(|e| e.src.value.clone())
+      .collect(),
+  )
 }
