@@ -20,6 +20,8 @@ rayon = "1.9.0"
 rustc-hash = "1.1.0"
 swc_core = "0.90.22"
 
+fastesm-core = { path = "./crates/fastesm-core" }
+
 [package]
 edition = "2021"
 name = "fastesm"
@@ -32,6 +34,7 @@ crate-type = ["cdylib"]
 # Default enable napi4 feature, see https://nodejs.org/api/n-api.html#node-api-version-matrix
 napi = { version = "2.12.2", default-features = false, features = ["napi4"] }
 napi-derive = "2.12.2"
+fastesm-core = { workspace = true }
 
 [build-dependencies]
 napi-build = "2.0.1"
