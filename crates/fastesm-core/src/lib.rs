@@ -1,3 +1,4 @@
+use ansi_term::Color;
 use anyhow::{Context, Result};
 use clap::{Args, Parser, Subcommand};
 use dashmap::DashSet;
@@ -95,7 +96,7 @@ impl Worker {
       if result.is_err() {
         eprintln!(
           "Failed to process file at '{}': {error}",
-          path.display(),
+          Color::Red.paint(path.display().to_string()),
           error = result.err().unwrap()
         );
       }
@@ -246,7 +247,10 @@ impl Worker {
         .with_context(|| format!("failed to write file at '{}'", path.display()))?;
     }
 
-    eprintln!("Processed file at '{}': {exports:?}", path.display());
+    eprintln!(
+      "Processed '{}'",
+      Color::Green.paint(path.display().to_string())
+    );
 
     Ok(Some(ModuleRecord { exports }))
   }
