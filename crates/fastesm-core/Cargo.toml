@@ -14,4 +14,11 @@ version.workspace = true
 anyhow = { workspace = true }
 clap = { workspace = true }
 rayon = { workspace = true }
-swc_core = { workspace = true }
+swc_core = { workspace = true, features = [
+    "base",
+    "common_concurrent",
+    "common_tty",
+    "ecma_ast",
+    "ecma_codegen",
+    "ecma_parser",
+] }
