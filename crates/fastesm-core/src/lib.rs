@@ -52,7 +52,8 @@ pub fn exec(args: Vec<String>) -> Result<()> {
     Cmd::Patch(cmd) => {
       let worker = Worker::new()?;
 
-      worker.start(&cmd.input)?;
+      let input = cmd.input.canonicalize()?;
+      worker.start(&input)?;
     }
   }
 
@@ -194,10 +195,12 @@ impl Worker {
   }
 
   fn resolve(&self, base: &Path, module_specifier: &str) -> Result<PathBuf> {
+    debug_assert!(base.is_absolute(), "base path must be absolute");
+
     Ok(
       self
         .resolver
-        .resolve(base, module_specifier)
+        .resolve(base.parent().unwrap(), module_specifier)
         .with_context(|| {
           format!(
             "failed to resolve module specifier `{}` from `{}`",
