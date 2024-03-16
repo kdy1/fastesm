@@ -1,11 +1,91 @@
-use anyhow::Result;
+use anyhow::{bail, Context, Result};
+use swc_core::{
+  atoms::Atom,
+  common::{
+    comments::SingleThreadedComments,
+    errors::{ColorConfig, Handler},
+    SourceMap,
+  },
+  ecma::{
+    ast::EsVersion,
+    parser::{self, parse_file_as_module, Syntax},
+  },
+};
 
-use std::path::Path;
+use std::{path::Path, sync::Arc};
 
 struct Worker {}
 
-struct ModuleRecord {}
+struct ModuleRecord {
+  exports: Vec<Atom>,
+}
 
 impl Worker {
-  fn patch_file(&self, path: &Path) -> Result<ModuleRecord> {}
+  fn patch_file(&self, path: &Path) -> Result<ModuleRecord> {
+    let cm = Arc::new(SourceMap::default());
+    let handler = Handler::with_tty_emitter(ColorConfig::Auto, true, false, Some(cm.clone()));
+    let fm = cm
+      .load_file(path)
+      .with_context(|| format!("failed to load file at `{}`", path.display()))?;
+
+    let syntax = match path.extension() {
+      Some(ext) if ext == "ts" || ext == "tsx" => Syntax::Typescript(parser::TsConfig {
+        tsx: ext == "tsx",
+        decorators: true,
+        dts: false,
+        no_early_errors: true,
+        disallow_ambiguous_jsx_like: true,
+      }),
+      Some(ext) if ext == "js" || ext == "jsx" => Syntax::Es(parser::EsConfig {
+        jsx: true,
+        fn_bind: false,
+        decorators: true,
+        decorators_before_export: false,
+        export_default_from: false,
+        import_attributes: true,
+        allow_super_outside_method: false,
+        allow_return_outside_function: false,
+        auto_accessors: true,
+        explicit_resource_management: true,
+      }),
+
+      _ => {
+        bail!("unsupported file extension at `{}`", path.display());
+      }
+    };
+
+    let comments = SingleThreadedComments::default();
+    let mut errors = vec![];
+
+    let module = parse_file_as_module(&fm, syntax, EsVersion::EsNext, Some(&comments), &mut errors);
+
+    let module = match module {
+      Ok(v) => v,
+      Err(err) => {
+        err.into_diagnostic(&handler).emit();
+
+        for e in errors {
+          e.into_diagnostic(&handler).emit();
+        }
+
+        return Err(anyhow::anyhow!(
+          "failed to parse file at `{}`",
+          path.display(),
+        ));
+      }
+    };
+
+    for e in errors {
+      e.into_diagnostic(&handler).emit();
+    }
+
+    if handler.has_errors() {
+      return Err(anyhow::anyhow!(
+        "failed to parse file at `{}`",
+        path.display(),
+      ));
+    }
+
+    Ok(ModuleRecord {})
+  }
 }
